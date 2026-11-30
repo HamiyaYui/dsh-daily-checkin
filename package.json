@@ -1,6 +1,6 @@
 {
   "name": "dsh-daily-checkin",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "description": "每天自动签到：库街区（鸣潮/战双）、森空岛（明日方舟/终末地）、塔吉多（异环）；在设置里用手机号验证码绑定，签完可推送到 QQ。",
   "keywords": [

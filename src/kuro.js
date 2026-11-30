@@ -14,6 +14,7 @@ const ENDPOINTS = {
   roleListFallback: `${API_BASE}/user/role/findRoleList`,
   goldTotal: `${API_BASE}/encourage/gold/getTotalGold`,
   gameSignIn: `${API_BASE}/encourage/signIn/v2`,
+  gameSignInit: `${API_BASE}/encourage/signIn/initSignInV2`,
   gameSignRecord: `${API_BASE}/encourage/signIn/queryRecordV2`,
 };
 
@@ -106,23 +107,53 @@ async function getRoleInfo(cred, gameId) {
   return {};
 }
 
+/**
+ * 从活动初始化接口拿服务器月份。
+ *
+ * 2026-12-01 实测：每月的签到活动是「当天 00:00 才起新一期」的，本机时区若比
+ * UTC+8 慢，跨月那一刻本机还是 11 月，但服务端活动已经切到 12 月，
+ * 用本机月份带 reqMonth=11 会被判定「初始化失败，未查询到活动配置」(code 1501)。
+ */
+async function serverMonth(cred, game, role) {
+  const result = await post(cred, ENDPOINTS.gameSignInit, {
+    gameId: game.id,
+    serverId: role.serverId || game.serverId,
+    roleId: role.roleId,
+  });
+  if (result?.code === CODE.success) {
+    for (const key of ["nowServerTimes", "eventStartTimes"]) {
+      const month = String(result?.data?.[key] ?? "").match(/^\d{4}-(\d{2})-/)?.[1];
+      if (month) return month;
+    }
+  }
+  return String(new Date().getMonth() + 1).padStart(2, "0");
+}
+
 async function signGame(cred, gameKey, accountUid = "") {
   const game = GAMES[gameKey];
   const role = await getRoleInfo(cred, game.id);
   if (role.expired) return "❌ 登录已过期，请重新绑定 token";
   if (!role.roleId) return `⚠️ ${game.name} 未查询到角色信息，跳过`;
 
-  const result = await post(cred, ENDPOINTS.gameSignIn, {
-    gameId: game.id,
-    serverId: role.serverId || game.serverId,
-    roleId: role.roleId,
-    reqMonth: String(new Date().getMonth() + 1).padStart(2, "0"),
-  });
-  const code = result?.code ?? -1;
+  // 先用服务端月份；仍报 1501 时退一格（服务端还没切期），最后交叉验证一遍。
+  const primary = await serverMonth(cred, game, role);
+  const fallback = primary === "01" ? "12" : String(Number(primary) - 1).padStart(2, "0");
+  let result = null;
+  let code = -1;
+  for (const reqMonth of [primary, fallback === primary ? null : fallback].filter(Boolean)) {
+    result = await post(cred, ENDPOINTS.gameSignIn, {
+      gameId: game.id,
+      serverId: role.serverId || game.serverId,
+      roleId: role.roleId,
+      reqMonth,
+    });
+    code = result?.code ?? -1;
+    if (code !== 1501) break;
+  }
   const who = role.roleName ? `${game.name} · ${role.roleName}` : game.name;
   if (code === CODE.success) {
     const reward = await queryReward(cred, game, role);
-    return `✅ ${who}（uid=${accountUid}）：签到成功`;
+    return `✅ ${who}（uid=${accountUid}）：签到成功${reward ? `（${reward}）` : ""}`;
   }
   if (code === CODE.alreadySigned) return `✅ ${who}（uid=${accountUid}）：今天已签到`;
   if (code === CODE.loginExpired) return `❌ ${who}（uid=${accountUid}）：登录已过期`;
