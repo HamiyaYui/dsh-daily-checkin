@@ -12,13 +12,13 @@
 
 ### DSH 0.3（本仓库兼容版）
 
-在 DSH Desktop 的 **插件 → 添加插件** 中填入本仓库地址：
+在 DSH Desktop 的 **插件 → 添加插件** 中填入下面的 Git 地址：
 
 ```text
-https://github.com/HamiyaYui/dsh-daily-checkin
+github:HamiyaYui/dsh-daily-checkin
 ```
 
-或使用 Release 中构建好的 `dsh-daily-checkin-*.tgz`。装完打开 **设置 → 每日签到** 配置。
+也可以从 [Releases](https://github.com/HamiyaYui/dsh-daily-checkin/releases/tag/v0.2.1-dsh03.1) 下载构建好的 `dsh-daily-checkin-0.2.1-dsh03.1.tgz` 后安装。装完打开 **设置 → 每日签到** 配置。
 
 > npm 上的 `dsh-daily-checkin@0.2.1` 仍是上游原始版本，尚未适配 DSH 0.3；在 DSH 0.3 下请使用本仓库版本。
 
