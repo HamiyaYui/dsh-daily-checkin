@@ -1,8 +1,28 @@
-# 每日签到
+# 每日签到（DSH 0.3 兼容版）
 
 每天自动帮你签到三款游戏，签完把结果推到 QQ。
 
+> **来源与维护**
+> - 原项目：[iamjager416/dsh-daily-checkin](https://github.com/iamjager416/dsh-daily-checkin)，作者 [iamjager416](https://github.com/iamjager416)，MIT License。
+> - 本仓库是原项目 `v0.2.1`（提交 `7f77f9a`）的兼容修复分支，不是原作者官方版本。
+> - 兼容修复与当前维护：[HamiyaYui](https://github.com/HamiyaYui)。
+> - 主要改动：适配 DSH 0.3 的 Host 工具注册；让设置路由、定时器和工具注册互不阻塞。签到逻辑、配置路径和凭据格式均未改动。
+
 ## 安装
+
+### DSH 0.3（本仓库兼容版）
+
+在 DSH Desktop 的 **插件 → 添加插件** 中填入本仓库地址：
+
+```text
+https://github.com/HamiyaYui/dsh-daily-checkin
+```
+
+或使用 Release 中构建好的 `dsh-daily-checkin-*.tgz`。装完打开 **设置 → 每日签到** 配置。
+
+> npm 上的 `dsh-daily-checkin@0.2.1` 仍是上游原始版本，尚未适配 DSH 0.3；在 DSH 0.3 下请使用本仓库版本。
+
+### DSH 0.2.x（上游原版）
 
 在 DSH 插件市场搜索「每日签到」安装，或直接安装 npm 包 `dsh-daily-checkin`。装完打开 **设置 → 每日签到** 配置。
 
@@ -36,8 +56,15 @@
 
 ## 更新日志
 
+### 0.2.1-dsh03.1（DSH 0.3 兼容修复）
+
+- 修：DSH 0.3 下 Host 侧旧的 `defineTool()` 调用方式不再适用，导致工具注册中断，进而设置路由没有注册、设置页显示「读取设置失败：HTTP 404」。
+- 改：使用原始 `ToolDefinition` 直接注册签到工具，不再依赖旧版 `defineTool()` 参数 DSL。
+- 改：设置 HTTP 路由、内置定时器和工具注册相互独立，其中一层失败不再拖垮其他层。
+- 增：声明 `engines.dsh` 支持范围 `>=0.3.0-rc.1 <0.4.0-0`。
+- 验证：DSH Desktop 0.3.0-rc.3（Windows）下，设置接口返回 200，签到工具注册成功，定时任务可正常补跑。
+
 ### 0.2.1
 
 - 修：库街区月签到活动按 UTC+8 每月 1 号 00:00 换期，而插件原来用本机月份当 `reqMonth`。本机时区比 UTC+8 慢时（例如 UTC+2），换期后本地还在上个月，鸣潮、战双会报「初始化失败，未查询到活动配置」（code 1501）而签不上。现在先查活动的服务器时间，用服务端月份签到，失败再回退一个月。
 - 签到成功时行尾带上当日奖励物品名。
-

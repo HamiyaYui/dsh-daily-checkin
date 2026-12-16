@@ -76,16 +76,47 @@ export function apply(ctx, config = {}) {
   // 插件页设置 → 文件（只同步页面上确实填过的字段）
   syncConfigToFiles(config);
 
-  ctx.inject(["tools"], async (toolsCtx) => {
-    let defineTool = null;
+  // 插件详情页设置面板的后端路由。与工具注册解耦：即使工具定义不兼容，
+  // 设置页仍然能读到配置。
+  ctx.inject(["webServer"], (webCtx) => {
     try {
-      ({ defineTool } = await import("@deepseek-ai/dsh-tools"));
-    } catch {
-      defineTool = null;
+      const count = installRoutes(webCtx.webServer);
+      log(`web routes ready (new registrations: ${count})`);
+    } catch (error) {
+      log(`web routes failed: ${String(error?.message ?? error)}`);
     }
+    const cleanup = () => {
+      try {
+        uninstallRoutes();
+      } catch {
+        // ignore
+      }
+    };
+    if (typeof webCtx.effect === "function") webCtx.effect(() => cleanup, "dsh-checkin: web routes");
+    else if (typeof ctx.on === "function") ctx.on("dispose", cleanup);
+  });
+
+  // 内置定时器：每 30 秒看一眼是否到点。也放在工具注册之外，保证工具
+  // 注册异常时定时签到仍能运行。
+  const stopScheduler = startScheduler((report) => {
+    log(`scheduled run ok=${report.ok} lines=${report.lines?.length ?? 0}`);
+    try {
+      appendFileSync(LOG_FILE, `${new Date().toISOString()} scheduled-report ${JSON.stringify(report).slice(0, 500)}\n`, "utf8");
+    } catch {
+      // ignore
+    }
+  });
+  if (typeof ctx.on === "function") ctx.on("dispose", () => stopScheduler());
+
+  ctx.inject(["tools"], (toolsCtx) => {
     const register = (spec) => {
-      const tool = defineTool ? defineTool(spec) : spec;
-      toolsCtx.tools.register(tool);
+      // DSH 0.3 的 defineTool() 改用新的参数 DSL；这里沿用插件原来的原始
+      // JSON Schema 工具定义，直接注册为 ToolDefinition。
+      try {
+        toolsCtx.tools.register(spec);
+      } catch (error) {
+        log(`tool registration failed (${spec?.name ?? "unknown"}): ${String(error?.message ?? error)}`);
+      }
     };
 
     register({
@@ -614,36 +645,6 @@ export function apply(ctx, config = {}) {
       },
     });
 
-    // 插件详情页设置面板的后端路由（只注册一次，重载时替换处理函数）
-    ctx.inject(["webServer"], (webCtx) => {
-      try {
-        const count = installRoutes(webCtx.webServer);
-        log(`web routes ready (new registrations: ${count})`);
-      } catch (error) {
-        log(`web routes failed: ${String(error?.message ?? error)}`);
-      }
-      const cleanup = () => {
-        try {
-          uninstallRoutes();
-        } catch {
-          // ignore
-        }
-      };
-      if (typeof webCtx.effect === "function") webCtx.effect(() => cleanup, "dsh-checkin: web routes");
-      else if (typeof ctx.on === "function") ctx.on("dispose", cleanup);
-    });
-
-    log(`registered checkin tools (defineTool=${Boolean(defineTool)})`);
-
-    // 内置定时器：每 30 秒看一眼是否到点
-    const stopScheduler = startScheduler((report) => {
-      log(`scheduled run ok=${report.ok} lines=${report.lines?.length ?? 0}`);
-      try {
-        appendFileSync(LOG_FILE, `${new Date().toISOString()} scheduled-report ${JSON.stringify(report).slice(0, 500)}\n`, "utf8");
-      } catch {
-        // ignore
-      }
-    });
-    if (typeof ctx.on === "function") ctx.on("dispose", () => stopScheduler());
+    log(`registered checkin tools (raw definitions)`);
   });
 }

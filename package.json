@@ -1,6 +1,6 @@
 {
   "name": "dsh-daily-checkin",
-  "version": "0.2.1",
+  "version": "0.2.1-dsh03.1",
   "type": "module",
   "description": "每天自动签到：库街区（鸣潮/战双）、森空岛（明日方舟/终末地）、塔吉多（异环）；在设置里用手机号验证码绑定，签完可推送到 QQ。",
   "keywords": [
@@ -14,13 +14,19 @@
   ],
   "license": "MIT",
   "author": "iamjager416",
+  "contributors": [
+    {
+      "name": "HamiyaYui",
+      "url": "https://github.com/HamiyaYui"
+    }
+  ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/iamjager416/dsh-daily-checkin.git"
+    "url": "git+https://github.com/HamiyaYui/dsh-daily-checkin.git"
   },
-  "homepage": "https://github.com/iamjager416/dsh-daily-checkin#readme",
+  "homepage": "https://github.com/HamiyaYui/dsh-daily-checkin#readme",
   "bugs": {
-    "url": "https://github.com/iamjager416/dsh-daily-checkin/issues"
+    "url": "https://github.com/HamiyaYui/dsh-daily-checkin/issues"
   },
   "main": "src/index.js",
   "exports": {
@@ -31,7 +37,8 @@
     "./package.json": "./package.json"
   },
   "engines": {
-    "node": ">=22.13"
+    "node": ">=22.13",
+    "dsh": ">=0.3.0-rc.1 <0.4.0-0"
   },
   "peerDependencies": {
     "@deepseek-ai/schemastery": ">=3.18.1"

@@ -2,6 +2,11 @@
 
 > 面向改代码的人，不是用户文档。用户文档见仓库根目录 `README.md`。
 
+## DSH 0.3 兼容注意
+
+- Host 侧工具按 DSH 0.3 的 `ToolDefinition` 结构直接传给 `ctx.tools.register()`，不要再调用当前版本参数 DSL 已变化的 `defineTool()`。
+- 设置 HTTP 路由、内置定时器和工具注册互相独立，避免工具注册或 Web 服务注入异常时设置页整体 404。
+
 ## 结构
 
 三个平台各一个客户端模块（`kuro.js` / `skland.js` / `nte.js`），登录单独放（`kuroLogin.js`、`sklandLogin.js`、`nte.js` 的短信登录），`scheduler.js` 管定时与推送，`index.js` 注册工具并接线，`webRoutes.js` 提供设置页用的 HTTP 路由。
